@@ -106,7 +106,7 @@ steps:
 
 **Docker not available** — Ensure the runner has Docker installed and running. Self-hosted runners may need `--privileged` or equivalent permissions.
 
-**Image pull timeouts** — Large external images (e.g. browser images for UI tests) can be slow on the first run. Increase `timeout` or cache images across runs with a Docker layer cache action.
+**Slow image pulls** — Large external images (e.g. browser images for UI tests) can be slow on the first run. Dokkimi puts no time limit on pulls, and the `timeout` input doesn't apply to them (it's how long a test step waits for a response), so a slow pull only counts against the job's `timeout-minutes`. Raise that, or cache images across runs with a Docker layer cache action.
 
 **Disk space errors** — The action removes common pre-installed toolchains to free space, but very large test suites with many images may still exceed runner capacity. Consider splitting tests across multiple jobs.
 
