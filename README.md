@@ -36,7 +36,9 @@ Build your Docker images before calling the action. Since the action uses the ho
 | `timeout` | `30000` | HTTP request timeout in milliseconds |
 | `viewport-width` | `1280` | Default browser viewport width for UI tests |
 | `viewport-height` | `720` | Default browser viewport height for UI tests |
+| `junit-dir` | `dokkimi-junit-reports` | Directory the JUnit XML reports are written to |
 | `dump-retention-days` | `1` | Days to retain the failed-run dump artifact (0 to disable) |
+| `report` | `true` | Post the test summary to the job summary and a PR comment. Set to `false` for intermediate runs when one job runs several projects |
 | `dokkimi-version` | `latest` | Dokkimi CLI version to install |
 
 ## What the action does
@@ -99,6 +101,7 @@ steps:
 ## Requirements
 
 - `ubuntu-latest` runner (or any Linux runner with Docker installed)
+- Node.js 22 or later on the runner (`ubuntu-latest` has it); otherwise add `actions/setup-node` before the action
 - Docker images built before calling the action
 - The action frees disk space automatically, but runners with less than 14 GB free may run into issues with large image sets
 
