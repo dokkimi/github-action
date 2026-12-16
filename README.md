@@ -40,15 +40,15 @@ Build your Docker images before calling the action. Since the action uses the ho
 | `dump-retention-days` | `1` | Days to retain the failed-run dump artifact (0 to disable) |
 | `report` | `true` | Post the test summary to the job summary and a PR comment. Set to `false` for intermediate runs when one job runs several projects |
 | `dokkimi-version` | `latest` | Dokkimi CLI version to install |
+| `free-disk-space` | `true` | Delete the runner's preinstalled Android, .NET, GHC and PowerShell SDKs while the CLI installs. Set to `false` if your tests don't need the space |
 
 ## What the action does
 
-1. Frees disk space on the runner
-2. Pre-pulls required sidecar images
-3. Installs the Dokkimi CLI globally via npm
-4. Runs your tests with `dokkimi run --ci`
-5. Uploads a dump artifact if any test fails (configurable via `dump-retention-days`)
-6. Cleans up test environments
+1. Frees disk space on the runner, in the background while the CLI installs (`free-disk-space: false` skips it)
+2. Installs the Dokkimi CLI globally via npm
+3. Runs your tests with `dokkimi run --ci`, which pulls the images it needs
+4. Uploads a dump artifact if any test fails (configurable via `dump-retention-days`)
+5. Cleans up test environments
 
 If any test fails, the action exits with a non-zero code and the workflow step is marked as failed.
 
