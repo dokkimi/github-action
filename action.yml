@@ -34,10 +34,24 @@ inputs:
   dokkimi-version:
     description: Dokkimi CLI version to install
     default: latest
+  free-disk-space:
+    description: Delete the runner's preinstalled Android, .NET, GHC and PowerShell SDKs, while the CLI installs. Set to false if your tests don't need the space
+    default: 'true'
 
 runs:
   using: composite
   steps:
+    # In the background, so it overlaps the CLI install. "Wait for disk space"
+    # waits for it before the tests. It records its outcome: the step runs
+    # with bash -e, which would end the subshell at a failure before that
+    - name: Free disk space
+      if: inputs.free-disk-space == 'true'
+      shell: bash
+      run: |
+        rm -f "$RUNNER_TEMP/dokkimi-disk-freed"
+        (sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/share/powershell \
+          && echo 0 > "$RUNNER_TEMP/dokkimi-disk-freed" || echo 1 > "$RUNNER_TEMP/dokkimi-disk-freed") > /dev/null 2>&1 &
+
     - name: Post in-progress comment
       if: github.event_name == 'pull_request' && inputs.report == 'true'
       shell: bash
@@ -62,17 +76,6 @@ runs:
         }
         post || echo "::warning::Couldn't post the PR comment (the token may be read-only, as on pull requests from forks)"
 
-    - name: Free disk space
-      shell: bash
-      run: |
-        sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/share/powershell
-        docker builder prune -af
-
-    - name: Pull sidecar images
-      shell: bash
-      run: |
-        docker pull andyshinn/dnsmasq:2.83
-
     - name: Install Dokkimi CLI
       shell: bash
       env:
@@ -83,6 +86,19 @@ runs:
         else
           npm install -g "dokkimi@$DOKKIMI_VERSION"
         fi
+
+    - name: Wait for disk space
+      if: inputs.free-disk-space == 'true'
+      shell: bash
+      run: |
+        for _ in $(seq 1 300); do
+          [ -f "$RUNNER_TEMP/dokkimi-disk-freed" ] && break
+          sleep 2
+        done
+        if [ "$(cat "$RUNNER_TEMP/dokkimi-disk-freed" 2>/dev/null)" != 0 ]; then
+          echo "::error::Freeing disk space failed or took over 10 minutes"; exit 1
+        fi
+        docker builder prune -af
 
     - name: Run tests
       shell: bash
